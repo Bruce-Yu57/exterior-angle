@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>三角形外角定理應用</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* 自訂一些數學符號與排版樣式 */
+        .math-var { font-family: 'Times New Roman', Times, serif; font-style: italic; }
+        .overline { text-decoration: overline; }
+        .input-box { transition: all 0.3s ease; }
+        .input-error { border-color: #ef4444; background-color: #fef2f2; animation: shake 0.4s; }
+        .input-success { border-color: #22c55e; background-color: #f0fdf4; }
+        
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-5px); }
+            50% { transform: translateX(5px); }
+            75% { transform: translateX(-5px); }
+        }
+        
+        /* 隱藏數字輸入框的上下箭頭 */
+        input[type=number]::-webkit-inner-spin-button, 
+        input[type=number]::-webkit-outer-spin-button { 
+            -webkit-appearance: none; margin: 0; 
+        }
+        input[type=number] { -moz-appearance: textfield; }
+    </style>
+</head>
+<body class="bg-blue-50 font-sans h-[100dvh] w-screen flex flex-col items-center justify-center p-2 md:p-6 select-none overflow-hidden">
+
+    <div class="max-w-6xl w-full h-full max-h-[900px] bg-white rounded-3xl shadow-xl flex flex-col overflow-hidden border border-gray-100">
+        
+        <!-- 頂部標題列 (固定高度) -->
+        <div class="bg-sky-500 text-white p-3 md:px-6 md:py-4 flex items-center justify-between shrink-0 shadow-sm z-10">
+            <div class="flex items-center gap-2">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-7 w-7 md:h-8 md:w-8" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
+                </svg>
+                <h1 class="text-xl md:text-2xl font-bold tracking-wider">隨堂練習：外角定理</h1>
+            </div>
+            <span id="question-counter" class="bg-sky-600 px-4 py-1.5 rounded-full text-sm font-semibold shadow-inner tracking-wide">題型 1</span>
+        </div>
+
+        <!-- 內容區 (左右分欄配置) -->
+        <div class="flex-1 flex flex-col md:flex-row gap-4 md:gap-8 p-4 md:p-6 overflow-hidden bg-slate-50/50">
+            
+            <!-- 左側：幾何圖形顯示與繪圖區 -->
+            <div class="flex-1 flex flex-col relative min-h-[40%] md:min-h-0">
+                <div class="relative flex-1 w-full bg-white rounded-2xl border-2 border-slate-200 shadow-sm overflow-hidden flex items-center justify-center group">
+                    <!-- SVG 會由 JS 動態生成 -->
+                    <div id="svg-container" class="absolute inset-0 flex items-center justify-center p-2">
+                    </div>
+                    <!-- 繪圖畫布 (touch-none 避免 iPad 上滑動頁面) -->
+                    <canvas id="drawing-canvas" class="absolute inset-0 w-full h-full cursor-crosshair touch-none z-10"></canvas>
+                    
+                    <!-- 提示文字(僅在空白時隱約顯示) -->
+                    <div class="absolute bottom-3 left-3 text-xs text-gray-400 font-medium pointer-events-none opacity-50 md:opacity-100">
+                        💡 可直接在圖上寫字計算
+                    </div>
+                </div>
+                
+                <!-- 繪圖工具列 -->
+                <div class="flex justify-end mt-3 shrink-0">
+                    <button onclick="clearCanvas()" class="text-sm bg-white border border-gray-200 hover:bg-gray-100 text-gray-700 py-2 px-4 rounded-xl shadow-sm transition flex items-center gap-2 active:scale-95 font-medium">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 text-red-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
+                        清除筆跡
+                    </button>
+                </div>
+            </div>
+
+            <!-- 右側：題目敘述、學生輸入與動作區 -->
+            <div class="w-full md:w-[40%] flex flex-col justify-between overflow-y-auto pr-1 pb-1">
+                
+                <div class="bg-white p-5 rounded-2xl shadow-sm border border-gray-100">
+                    <!-- 題目敘述區 -->
+                    <div id="question-text" class="text-lg md:text-xl text-gray-800 leading-relaxed mb-6 font-medium border-l-4 border-sky-400 pl-4">
+                        <!-- 題目會由 JS 動態生成 -->
+                    </div>
+
+                    <!-- 學生輸入區 -->
+                    <div id="input-container" class="flex flex-col gap-4">
+                        <!-- 輸入框會由 JS 動態生成 -->
+                    </div>
+                </div>
+
+                <!-- 回饋與動作區 -->
+                <div class="flex flex-col gap-3 mt-4 shrink-0">
+                    <div id="feedback-msg" class="text-lg md:text-xl font-bold h-10 flex items-center justify-center w-full bg-white rounded-xl"></div>
+                    
+                    <button id="submit-btn" onclick="checkAnswer()" class="w-full bg-sky-500 hover:bg-sky-600 text-white font-bold text-xl py-4 rounded-2xl shadow-md transition-all active:scale-95 tracking-widest">
+                        檢查答案
+                    </button>
+                    <button id="next-btn" onclick="nextQuestion()" class="hidden w-full bg-green-500 hover:bg-green-600 text-white font-bold text-xl py-4 rounded-2xl shadow-md transition-all active:scale-95 flex items-center justify-center gap-2 tracking-widest">
+                        下一題 
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 5l7 7-7 7M5 5l7 7-7 7" />
+                        </svg>
+                    </button>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <script>
+        let currentType = 1; // 題型 1, 2, 3 循環
+        let currentAnswers = {}; // 儲存正確答案的物件
+
+        // 畫布相關變數
+        let canvas, ctx;
+        let isDrawing = false;
+        let lastX = 0;
+        let lastY = 0;
+
+        // 初始化網頁
+        window.onload = () => {
+            initCanvas();
+            loadQuestion(currentType);
+            window.addEventListener('resize', resizeCanvas);
+            
+            // 延遲一點再調整一次大小，確保渲染完成
+            setTimeout(resizeCanvas, 100);
+        };
+
+        // ==========================================
+        // 繪圖板功能
+        // ==========================================
+        function initCanvas() {
+            canvas = document.getElementById('drawing-canvas');
+            ctx = canvas.getContext('2d');
+            
+            // 滑鼠事件
+            canvas.addEventListener('mousedown', startDrawing);
+            canvas.addEventListener('mousemove', draw);
+            canvas.addEventListener('mouseup', stopDrawing);
+            canvas.addEventListener('mouseout', stopDrawing);
+            
+            // 觸控事件 (iPad/手機)
+            canvas.addEventListener('touchstart', startDrawing, { passive: false });
+            canvas.addEventListener('touchmove', draw, { passive: false });
+            canvas.addEventListener('touchend', stopDrawing);
+            canvas.addEventListener('touchcancel', stopDrawing);
+        }
+
+        function resizeCanvas() {
+            if(!canvas) return;
+            // 儲存現有圖形
+            const tempCanvas = document.createElement('canvas');
+            const tempCtx = tempCanvas.getContext('2d');
+            tempCanvas.width = canvas.width;
+            tempCanvas.height = canvas.height;
+            if(canvas.width > 0 && canvas.height > 0) {
+               tempCtx.drawImage(canvas, 0, 0);
+            }
+
+            // 更新實際大小
+            canvas.width = canvas.offsetWidth;
+            canvas.height = canvas.offsetHeight;
+            
+            // 恢復圖形
+            if(canvas.width > 0 && canvas.height > 0 && tempCanvas.width > 0) {
+                ctx.drawImage(tempCanvas, 0, 0, tempCanvas.width, tempCanvas.height, 0, 0, canvas.width, canvas.height);
+            }
+        }
+
+        function clearCanvas() {
+            if(ctx && canvas) {
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+            }
+        }
+
+        function getMousePos(evt) {
+            const rect = canvas.getBoundingClientRect();
+            let clientX = evt.clientX;
+            let clientY = evt.clientY;
+
+            // 處理觸控事件
+            if (evt.touches && evt.touches.length > 0) {
+                clientX = evt.touches[0].clientX;
+                clientY = evt.touches[0].clientY;
+            }
+
+            return {
+                x: (clientX - rect.left) * (canvas.width / rect.width),
+                y: (clientY - rect.top) * (canvas.height / rect.height)
+            };
+        }
+
+        function startDrawing(e) {
+            e.preventDefault(); // 避免觸控時頁面跟著滑動
+            isDrawing = true;
+            const pos = getMousePos(e);
+            lastX = pos.x;
+            lastY = pos.y;
+        }
+
+        function draw(e) {
+            if (!isDrawing) return;
+            e.preventDefault();
+            const pos = getMousePos(e);
+            
+            ctx.beginPath();
+            ctx.moveTo(lastX, lastY);
+            ctx.lineTo(pos.x, pos.y);
+            ctx.strokeStyle = '#ef4444'; // 紅色筆跡較為明顯
+            ctx.lineWidth = 3;
+            ctx.lineCap = 'round';
+            ctx.lineJoin = 'round';
+            ctx.stroke();
+            
+            lastX = pos.x;
+            lastY = pos.y;
+        }
+
+        function stopDrawing(e) {
+            if (!isDrawing) return;
+            isDrawing = false;
+        }
+
+        function nextQuestion() {
+            currentType = (currentType % 3) + 1; // 1 -> 2 -> 3 -> 1...
+            loadQuestion(currentType);
+        }
+
+        function loadQuestion(type) {
+            // 重置 UI 狀態
+            document.getElementById('feedback-msg').innerHTML = '';
+            document.getElementById('next-btn').classList.add('hidden');
+            document.getElementById('submit-btn').classList.remove('hidden');
+            document.getElementById('question-counter').innerText = `題型 ${type}`;
+            currentAnswers = {};
+
+            clearCanvas(); // 清除上一題的筆跡
+            setTimeout(resizeCanvas, 50); // 確保畫布尺寸正確（等待 DOM 渲染後）
+
+            if (type === 1) generateType1();
+            else if (type === 2) generateType2();
+            else generateType3();
+        }
+
+        // ==========================================
+        // 題型 1：延伸線上的外角 (對應 Image 1)
+        // ==========================================
+        function generateType1() {
+            // 隨機產生合理角度
+            let A = getRandom(25, 45);
+            let B = getRandom(40, 60);
+            let D = getRandom(25, 40);
+            
+            let ACD = A + B;
+            let AED = ACD + D;
+
+            currentAnswers = { ans1: ACD, ans2: D };
+
+            // 繪製圖形
+            const svgHTML = `
+                <svg viewBox="0 0 500 300" class="w-full h-full max-h-full">
+                    <!-- Triangle ABC (Green) -->
+                    <polygon points="250,50 50,250 200,250" fill="#dcfce7" stroke="#166534" stroke-width="2" />
+                    <!-- Triangle CDE (Blue) -->
+                    <polygon points="200,250 400,250 230,140" fill="#e0f2fe" stroke="#075985" stroke-width="2" />
+                    <!-- Labels -->
+                    <text x="250" y="40" font-size="20" font-family="Times New Roman" font-style="italic" text-anchor="middle">A</text>
+                    <text x="35" y="260" font-size="20" font-family="Times New Roman" font-style="italic" text-anchor="middle">B</text>
+                    <text x="200" y="275" font-size="20" font-family="Times New Roman" font-style="italic" text-anchor="middle">C</text>
+                    <text x="415" y="260" font-size="20" font-family="Times New Roman" font-style="italic" text-anchor="middle">D</text>
+                    <text x="245" y="135" font-size="20" font-family="Times New Roman" font-style="italic" text-anchor="middle">E</text>
+                </svg>
+            `;
+            
+            const questionHTML = `
+                如左圖，<span class="math-var">C</span> 點在 <span class="overline">BD</span> 上，<span class="math-var">E</span> 點在 <span class="overline">AC</span> 上。<br>
+                若 &ang;A = ${A}&deg;，&ang;B = ${B}&deg;，<br>&ang;AED = ${AED}&deg;，求：
+            `;
+
+            const inputHTML = `
+                <div class="flex items-center justify-between bg-gray-50 p-3 md:p-4 rounded-xl border border-gray-100 shadow-sm hover:shadow-md transition">
+                    <label class="text-lg md:text-xl font-bold text-gray-700">(1) &ang;ACD = </label>
+                    <div class="flex items-center gap-2">
+                        <input type="number" id="input-ans1" inputmode="numeric" class="input-box border-2 border-gray-300 rounded-xl p-2 md:p-3 w-20 md:w-24 text-center text-xl md:text-2xl focus:outline-none focus:border-sky-500 shadow-inner" placeholder="?"> 
+                        <span class="text-xl md:text-2xl text-gray-500">&deg;</span>
+                    </div>
+                </div>
+                <div class="flex items-center justify-between bg-gray-50 p-3 md:p-4 rounded-xl border border-gray-100 shadow-sm hover:shadow-md transition">
+                    <label class="text-lg md:text-xl font-bold text-gray-700">(2) &ang;D = </label>
+                    <div class="flex items-center gap-2">
+                        <input type="number" id="input-ans2" inputmode="numeric" class="input-box border-2 border-gray-300 rounded-xl p-2 md:p-3 w-20 md:w-24 text-center text-xl md:text-2xl focus:outline-none focus:border-sky-500 shadow-inner" placeholder="?"> 
+                        <span class="text-xl md:text-2xl text-gray-500">&deg;</span>
+                    </div>
+                </div>
+            `;
+
+            renderContent(svgHTML, questionHTML, inputHTML);
+        }
+
+        // ==========================================
+        // 題型 2：漏斗形外角 (對應 Image 2)
+        // ==========================================
+        function generateType2() {
+            let A = getRandom(40, 65);
+            let B = getRandom(40, 70);
+            let C = getRandom(30, 50);
+            let D = A + B - C;
+
+            currentAnswers = { ans1: D };
+
+            const svgHTML = `
+                <svg viewBox="0 0 500 300" class="w-full h-full max-h-full">
+                    <!-- Left Triangle ABE (Blue) -->
+                    <polygon points="100,250 100,50 250,150" fill="#e0f2fe" stroke="#075985" stroke-width="2" />
+                    <!-- Right Triangle CDE (Blue) -->
+                    <polygon points="400,250 400,50 250,150" fill="#e0f2fe" stroke="#075985" stroke-width="2" />
+                    <!-- Labels -->
+                    <text x="85" y="265" font-size="20" font-family="Times New Roman" font-style="italic" text-anchor="middle">A</text>
+                    <text x="85" y="45" font-size="20" font-family="Times New Roman" font-style="italic" text-anchor="middle">B</text>
+                    <text x="415" y="265" font-size="20" font-family="Times New Roman" font-style="italic" text-anchor="middle">C</text>
+                    <text x="415" y="45" font-size="20" font-family="Times New Roman" font-style="italic" text-anchor="middle">D</text>
+                    <text x="250" y="130" font-size="20" font-family="Times New Roman" font-style="italic" text-anchor="middle">E</text>
+                </svg>
+            `;
+            
+            const questionHTML = `
+                如左圖，<span class="overline">BC</span> 與 <span class="overline">AD</span> 相交於 <span class="math-var">E</span> 點。<br>
+                若 &ang;A = ${A}&deg;，&ang;B = ${B}&deg;，<br>&ang;C = ${C}&deg;，求 &ang;D 的度數。
+            `;
+
+            const inputHTML = `
+                <div class="flex items-center justify-between bg-gray-50 p-3 md:p-4 rounded-xl border border-gray-100 shadow-sm hover:shadow-md transition">
+                    <label class="text-lg md:text-xl font-bold text-gray-700"> &ang;D = </label>
+                    <div class="flex items-center gap-2">
+                        <input type="number" id="input-ans1" inputmode="numeric" class="input-box border-2 border-gray-300 rounded-xl p-2 md:p-3 w-20 md:w-24 text-center text-xl md:text-2xl focus:outline-none focus:border-sky-500 shadow-inner" placeholder="?"> 
+                        <span class="text-xl md:text-2xl text-gray-500">&deg;</span>
+                    </div>
+                </div>
+            `;
+
+            renderContent(svgHTML, questionHTML, inputHTML);
+        }
+
+        // ==========================================
+        // 題型 3：三角形內部多個外角 (對應 Image 3)
+        // ==========================================
+        function generateType3() {
+            let CAD = getRandom(25, 40);
+            let C = getRandom(50, 70);
+            let DBE = getRandom(20, 35);
+            
+            let ans1 = CAD + C;          // ∠1 = ∠ADB
+            let ans2 = ans1 + DBE;       // ∠2 = ∠AEB
+
+            currentAnswers = { ans1: ans1, ans2: ans2 };
+
+            const svgHTML = `
+                <svg viewBox="0 0 500 300" class="w-full h-full max-h-full">
+                    <!-- Main Triangle ABC (Purple tint) -->
+                    <polygon points="250,50 100,250 400,250" fill="#f3e8ff" stroke="#6b21a8" stroke-width="2" />
+                    <!-- Line AD -->
+                    <line x1="250" y1="50" x2="300" y2="250" stroke="#6b21a8" stroke-width="2" />
+                    <!-- Line BE -->
+                    <line x1="100" y1="250" x2="275" y2="150" stroke="#6b21a8" stroke-width="2" />
+                    
+                    <!-- Labels -->
+                    <text x="250" y="40" font-size="20" font-family="Times New Roman" font-style="italic" text-anchor="middle">A</text>
+                    <text x="80" y="260" font-size="20" font-family="Times New Roman" font-style="italic" text-anchor="middle">B</text>
+                    <text x="420" y="260" font-size="20" font-family="Times New Roman" font-style="italic" text-anchor="middle">C</text>
+                    <text x="300" y="275" font-size="20" font-family="Times New Roman" font-style="italic" text-anchor="middle">D</text>
+                    <text x="290" y="150" font-size="20" font-family="Times New Roman" font-style="italic" text-anchor="middle">E</text>
+                    
+                    <!-- Angle 1 & 2 Labels -->
+                    <text x="282" y="235" font-size="18" font-weight="bold" fill="#333">1</text>
+                    <text x="260" y="165" font-size="18" font-weight="bold" fill="#333">2</text>
+                </svg>
+            `;
+            
+            const questionHTML = `
+                如左圖，在 &Delta;ABC 中，<span class="math-var">D</span> 點在 <span class="overline">BC</span> 上，<span class="math-var">E</span> 點在 <span class="overline">AD</span> 上。<br>
+                若 &ang;CAD = ${CAD}&deg;，&ang;C = ${C}&deg;，<br>&ang;DBE = ${DBE}&deg;，則：
+            `;
+
+            const inputHTML = `
+                <div class="flex items-center justify-between bg-gray-50 p-3 md:p-4 rounded-xl border border-gray-100 shadow-sm hover:shadow-md transition">
+                    <label class="text-lg md:text-xl font-bold text-gray-700">(1) &ang;1 = </label>
+                    <div class="flex items-center gap-2">
+                        <input type="number" id="input-ans1" inputmode="numeric" class="input-box border-2 border-gray-300 rounded-xl p-2 md:p-3 w-20 md:w-24 text-center text-xl md:text-2xl focus:outline-none focus:border-sky-500 shadow-inner" placeholder="?"> 
+                        <span class="text-xl md:text-2xl text-gray-500">&deg;</span>
+                    </div>
+                </div>
+                <div class="flex items-center justify-between bg-gray-50 p-3 md:p-4 rounded-xl border border-gray-100 shadow-sm hover:shadow-md transition">
+                    <label class="text-lg md:text-xl font-bold text-gray-700">(2) &ang;2 = </label>
+                    <div class="flex items-center gap-2">
+                        <input type="number" id="input-ans2" inputmode="numeric" class="input-box border-2 border-gray-300 rounded-xl p-2 md:p-3 w-20 md:w-24 text-center text-xl md:text-2xl focus:outline-none focus:border-sky-500 shadow-inner" placeholder="?"> 
+                        <span class="text-xl md:text-2xl text-gray-500">&deg;</span>
+                    </div>
+                </div>
+                <p class="text-sm md:text-base text-gray-500 mt-2 font-bold ml-1">💡 提示：&ang;1 是哪一個三角形的外角？</p>
+            `;
+
+            renderContent(svgHTML, questionHTML, inputHTML);
+        }
+
+        // ==========================================
+        // 核心功能與工具
+        // ==========================================
+        function renderContent(svg, text, inputs) {
+            document.getElementById('svg-container').innerHTML = svg;
+            document.getElementById('question-text').innerHTML = text;
+            document.getElementById('input-container').innerHTML = inputs;
+        }
+
+        function getRandom(min, max) {
+            return Math.floor(Math.random() * (max - min + 1)) + min;
+        }
+
+        function checkAnswer() {
+            let isAllCorrect = true;
+
+            // 檢查每一個正確答案欄位
+            for (const [key, correctValue] of Object.entries(currentAnswers)) {
+                const inputElement = document.getElementById(`input-${key}`);
+                const studentValue = parseInt(inputElement.value);
+
+                // 重置樣式
+                inputElement.classList.remove('input-error', 'input-success');
+                void inputElement.offsetWidth; // 觸發重繪以重啟動畫
+
+                if (studentValue === correctValue) {
+                    inputElement.classList.add('input-success');
+                    inputElement.disabled = true; // 答對就鎖定輸入框
+                } else {
+                    inputElement.classList.add('input-error');
+                    isAllCorrect = false;
+                }
+            }
+
+            const feedback = document.getElementById('feedback-msg');
+            if (isAllCorrect) {
+                feedback.innerHTML = '<span class="text-green-600 flex items-center gap-2"><svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg> 恭喜，全部答對！</span>';
+                document.getElementById('submit-btn').classList.add('hidden');
+                document.getElementById('next-btn').classList.remove('hidden');
+            } else {
+                feedback.innerHTML = '<span class="text-red-500 flex items-center gap-2"><svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg> 答案不太對喔，再算算看！</span>';
+            }
+        }
+    </script>
+</body>
+</html>
